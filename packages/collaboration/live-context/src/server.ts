@@ -1,8 +1,8 @@
-/** Authenticated JSON, Streamable HTTP and static mobile UI on one listener. */
+/** Invitation-authenticated clients and a read-only loopback board share one listener. */
 import { timingSafeEqual } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
-import type { AddressInfo } from 'node:net'
+import { createServer, type IncomingHttpHeaders, type IncomingMessage, type ServerResponse } from 'node:http'
+import type { AddressInfo, Socket } from 'node:net'
 import { networkInterfaces } from 'node:os'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { renderSVG } from 'uqr'
@@ -12,14 +12,41 @@ import { History } from './history.ts'
 import { Live } from './live.ts'
 import { tools } from './mcp.ts'
 import { Writer, type ModelOptions } from './model.ts'
-import { clientName, LiveError, request } from './protocol.ts'
+import { clientName, listing, LiveError, reading, request } from './protocol.ts'
 
 const assets = new Map<string, [string, string]>([
-  ['/', ['index.html', 'text/html']],
+  ['/', ['board.html', 'text/html']],
+  ['/history', ['index.html', 'text/html']],
   ['/app.js', ['app.js', 'text/javascript']],
   ['/copy.js', ['copy.js', 'text/javascript']],
   ['/app.css', ['app.css', 'text/css']],
+  ['/board', ['board.html', 'text/html']],
+  ['/board.css', ['board.css', 'text/css']],
+  ['/board.js', ['board.js', 'text/javascript']],
+  ['/board-copy.js', ['board-copy.js', 'text/javascript']],
+  ['/favicon.ico', ['live.svg', 'image/svg+xml']],
 ])
+
+const boardRead = z.discriminatedUnion('op', [
+  listing.extend({ op: z.literal('list') }),
+  reading.omit({ ref: true }).extend({ op: z.literal('read') }),
+])
+
+/**
+ * Limit invitation-free reads to direct, same-origin visits on the host.
+ * @param socket - both ends of the accepted connection, independent of any HTTP headers.
+ * @param headers - browser origin and proxy indicators.
+ * @param port - port bound by this Live host.
+ * @returns whether the request may read the board without an invitation.
+ */
+export function localBoard(socket: Pick<Socket, 'remoteAddress' | 'localAddress'>, headers: IncomingHttpHeaders, port: number) {
+  if (socket.remoteAddress !== '127.0.0.1' || socket.localAddress !== '127.0.0.1') return false
+  if (Object.keys(headers).some(key => key === 'forwarded' || key === 'x-real-ip' || key.startsWith('x-forwarded-'))) return false
+  const suffix = port === 80 ? '' : ':' + String(port)
+  return (headers.host === '127.0.0.1' + suffix || headers.host === 'localhost' + suffix) &&
+    headers.origin === 'http://' + headers.host &&
+    (headers['sec-fetch-site'] === undefined || headers['sec-fetch-site'] === 'same-origin')
+}
 
 /** Resolved deployment settings for one trust group. */
 export interface HostOptions {
@@ -99,6 +126,20 @@ export async function serve(options: HostOptions) {
       const data = readFileSync(new URL('./public/' + asset[0], import.meta.resolve('@deepseek-ai/dsh-live-context/package.json')))
       res.writeHead(200, { 'Content-Type': asset[1] + '; charset=utf-8' })
       return void res.end(data)
+    }
+    if (url.pathname === '/board/data') {
+      if (!localBoard(req.socket, req.headers, port)) throw new LiveError(403, 'Local board only')
+      if (req.method !== 'POST') throw new LiveError(405, 'Use POST')
+      const query = boardRead.parse(await body(req))
+      if (query.op === 'list') {
+        send(res, 200, { ...history.list(query), refreshMs: options.refreshMs })
+        return
+      }
+      const page = history.read(query)
+      const messages = page.messages.map(({ seq, time, task, text, client, status, blocked, conversationTitle }) =>
+        ({ seq, time, task, text, client, status, blocked, conversationTitle }))
+      send(res, 200, { ...page, messages })
+      return
     }
     if (!['/api', '/mcp', '/pair', '/hook'].includes(url.pathname)) throw new LiveError(404, 'Unknown route')
     if (!authorized(req, token)) throw new LiveError(401, 'Connection invitation required')

@@ -25,7 +25,7 @@ Live connects AI tools and phones to a shared task directory. A person or model 
 <a id="use-this-package"></a>
 ## Use this package
 
-### Connect a computer and phone
+### Start Live
 
 Run `harness3` after [installation](../../../docs/public-release.md), `start.cmd` or `./start.sh` in a portable archive, or `pnpm start` in a source checkout. The command starts a background process on `127.0.0.1:43127`. You can close the terminal. After a reboot, start Live again.
 
@@ -33,11 +33,21 @@ Live checks user settings directories and PATH for Codex, Antigravity, Claude Co
 
 In Codex, open `/hooks` and verify both commands point to the Live installation. `UserPromptSubmit` supplies a directory. `Stop` checks progress on selected tasks. Codex stores your trust decision. Startup and `status` keep displaying the reminder after approval.
 
-Run the command again to discover new tools. Use `harness3 status` to check the host and `harness3 stop` to end sharing and remove unchanged Live entries. In a checkout, append `status` or `stop` to `pnpm start`. The history persists. The private `open.html` shortcut opens this computer's browser without pairing.
+Run the command again to discover new tools. Use `harness3 status` to check the host and `harness3 stop` to end sharing and remove unchanged Live entries. In a checkout, append `status` or `stop` to `pnpm start`. The history persists.
 
-For a phone, stop the existing host, then run `harness3 start --host 0.0.0.0` or `pnpm start --host 0.0.0.0`. Open `open.html`, choose **Connect device**, select a reachable address and scan the QR code. Keep the computer awake.
+### Read the task board
 
-**Anyone with the invitation can read and write the entire history.** Keep the shortcut, invitation and QR code private. HTTP is unencrypted. Use a trusted LAN or an encrypted VPN. Stop the host, remove `invite.txt` and restart to invalidate old invitations.
+On the host, open the [Live board](http://127.0.0.1:43127/) or `/board` at the same address. If you chose another port, use the address printed at startup. **Anyone on the host can read every shared task without pairing.** Posting updates and inviting devices require an invitation.
+
+The board groups tasks under **Needs you**, **Active** and **Done**. Open a card to read the original request, its source and earlier updates. Activity covers the last seven days. Polling pauses when the tab is hidden. Reply or approve in the original app.
+
+### Connect other devices
+
+On a trusted LAN or encrypted VPN, stop the host and run `harness3 start --host 0.0.0.0` or `pnpm start --host 0.0.0.0`. Open the private `open.html` shortcut listed at startup. Choose **Connect device** and select an address reachable from the phone. Scan the code, check the address and tap **Connect**. Reloading the tab keeps the connection. Keep the host awake.
+
+If the board shows **Not connected**, paste the invitation for that address. A LAN address requires an invitation even on the host. Scan again if the invitation expired. The board retries network failures automatically. To post progress, open **Task history** at the bottom of the board to reach `/history`. On the host, `open.html` opens history directly and `board.html` opens the board.
+
+**Anyone with the invitation can read and write the entire history.** Keep both shortcuts, the invitation and the QR code private. HTTP is unencrypted. Stop the host, remove `invite.txt` and restart to invalidate old invitations.
 
 ### Connect an editor
 
@@ -73,9 +83,13 @@ echo '{"op":"send","text":"Keep the bell.","task":"opening"}' | pnpm dsh --profi
 
 ### Resume work
 
-Even with an empty directory, the prompt hook explains how to find, start or update work worth sharing and keep casual questions and private work local. The hook lists names, the omitted count and a temporary `ref`. Use `live_read` with this `ref` to select a task for the turn. Without `ref`, the read leaves every window’s progress check unchanged, even when another window uses the same client name. Live rejects a reference if it has expired or the client name differs from the one that received it.
+Even with an empty directory, the prompt hook tells the model it works with teammates. For substantive shared work, the model resumes or creates a task and must report progress through `live_send` so teammates can take over without the conversation. Casual conversations and private work stay local. The hook lists names, the omitted count and a temporary `ref`. Use `live_read` with this `ref` to select a task for the turn. Without `ref`, the read leaves every window’s progress check unchanged, even when another window uses the same client name. Live rejects a reference if it has expired or the client name differs from the one that received it.
 
 For each selected task, use `live_send` with the same `ref`, `task` and a short `text`. To acknowledge no change, omit `text` and set `status` to `unchanged`. This adds no entry. Use `done` with a final update to close the task. Posting new progress reopens it.
+
+An agent sets `blocked: true` when it needs a person to act. Start `text` with the request. Include `conversationTitle` only for an exact, shareable title from the original app. The title is public to everyone connected. Leave it out if unknown or sensitive. The page points back to the reporting app and time. Continue there for replies and approvals.
+
+`live_list` and task-specific `live_read` show the current `blocked` flag and the original `blocker` preview even if another client posts progress. Set `blocked: false` or finish with `done` to clear the alert. Omission preserves it. Reopening a completed task starts without an alert. `unchanged` accepts no text, flag or title.
 
 Manual phone posts need no model key. For the optional AI composition mode, set `DSH_LIVE_API_KEY` on the host and add `--model default` to `start`. The model receives the task name, latest update and draft. Only the completed result is published. This may incur provider charges.
 
@@ -87,7 +101,7 @@ Manual phone posts need no model key. For the optional AI composition mode, set 
 <details>
 <summary>Implementation internals</summary>
 
-The [profile](cordis.patch.yml) starts one host. [SQLite](src/history.ts) persists explicit updates in `tasks.sqlite`. Selections and reminders live in memory. Restarting clears them. The host leaves older conversation databases untouched.
+The [profile](cordis.patch.yml) starts one host. [SQLite](src/history.ts) persists explicit updates in `tasks.sqlite`. Selections and stop-hook reminders live in memory. Reported blockers survive restarts. Opening a version 4 task log upgrades it to version 5 in one transaction. Existing updates have no title or alert. The host leaves older conversation databases untouched.
 
 </details>
 
@@ -131,4 +145,4 @@ No runtime invariant companion is published. The host reads the same committed m
 
 ### Dev Note
 
-[Discovery tests](tests/handoff.spec.ts), [protocol tests](tests/live.spec.ts), [profile tests](../../../apps/cli/tests/profiles/live/live.expected.e2e.ts) and the [session replay](../../../snapshots/session/live-task-directory/snapshot.yml) use local fixtures. Set `DSH_LIVE_TEST_PYTHON` to a Python 3 executable to exercise the fast templates in the profile tests. Run `python -m unittest discover -s tests -p test_hook.py` here to verify [field filtering and MCP forwarding](tests/test_hook.py).
+[Board tests](tests/browser.spec.ts), [discovery tests](tests/handoff.spec.ts), [protocol tests](tests/live.spec.ts), [profile tests](../../../apps/cli/tests/profiles/live/live.expected.e2e.ts) and the [session replay](../../../snapshots/session/live-task-directory/snapshot.yml) use local fixtures. Set `DSH_LIVE_TEST_PYTHON` to a Python 3 executable to exercise the fast templates in the profile tests. Run `python -m unittest discover -s tests -p test_hook.py` here to verify [field filtering and MCP forwarding](tests/test_hook.py).

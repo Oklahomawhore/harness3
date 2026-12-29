@@ -63,12 +63,18 @@
       <button class="icon mobile" id="openNav" data-label="browse"><svg><use href="#menu"/></svg></button>
       <div class="heading"><h1 id="title"></h1><span id="status" role="status"></span></div>
       <button class="icon" id="find" data-label="find" aria-controls="searchBar" aria-expanded="false"><svg><use href="#searchIcon"/></svg></button>
+      <a class="boardLink" href="/board" data-t="board"></a>
       <button id="pair" data-label="pair"><svg><use href="#qr"/></svg><span data-t="pair"></span></button>
     </header>
     <div id="searchBar" class="column" role="search" hidden>
       <input type="search" id="query" maxlength="128" autocomplete="off" data-label="find">
       <button class="icon" id="clearSearch" data-label="close"><svg><use href="#x"/></svg></button>
     </div>
+    <section id="attention" aria-live="polite" class="column" hidden>
+      <h2 data-t="blocked"></h2>
+      <p data-t="handleInApp"></p>
+      <div id="requests"></div>
+    </section>
     <section id="scroll" tabindex="0" data-label="history">
       <div id="intro">
         <svg class="logo"><use href="#mark"/></svg>

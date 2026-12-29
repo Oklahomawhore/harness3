@@ -19,6 +19,7 @@ document.querySelectorAll('[data-placeholder]').forEach(node => { node.placehold
 const invitation = /^[\w-]{43}$/
 const incoming = location.hash.slice(1)
 history.replaceState(null, '', location.pathname + location.search)
+document.querySelector('.boardLink').search = location.search
 const mobile = matchMedia('(max-width: 780px)')
 let token = incoming || sessionStorage.getItem('live.token') || ''
 let client = sessionStorage.getItem('live.client') || (mobile.matches ? t.nicknamePhone : t.nicknameDesktop)
@@ -82,13 +83,37 @@ $('disconnect').onclick = () => {
   location.reload()
 }
 
+function source(item) {
+  return item.conversationTitle ? item.client + ' · ' + item.conversationTitle : item.client
+}
+
+function attention(items) {
+  const requests = items.filter(item => item.blocker)
+  $('attention').hidden = !requests.length
+  $('composer').hidden = $('footnote').hidden = Boolean(task && (!items.length || requests.length))
+  $('requests').replaceChildren(...requests.map(item => {
+    const origin = item.blocker
+    const card = el(task ? 'div' : 'button', undefined, 'request')
+    if (!task) {
+      card.append(el('strong', item.task))
+      card.onclick = () => select(item.task)
+    }
+    const by = el('span', source(origin))
+    by.append(time(origin.time))
+    card.append(el('span', origin.preview), by)
+    return card
+  }))
+}
+
 function topics() {
   const nodes = tasks.map(item => {
     const button = el('button')
     button.className = item.task === task ? 'active' : ''
     if (item.task === task) button.setAttribute('aria-current', 'page')
     button.title = item.task
-    button.append(el('strong', item.task), time(item.time), el('small', item.client + ' · ' + item.preview))
+    button.append(el('strong', item.task), time(item.time))
+    if (item.blocker) button.append(el('small', t.blocked + ' · ' + source(item.blocker), 'flag'))
+    button.append(el('small', source(item) + ' · ' + item.preview))
     button.onclick = () => select(item.task)
     return button
   })
@@ -141,6 +166,7 @@ function mode() {
 function select(next) {
   drafts.set(task, { text: $('prompt').value, title: $('topic').value, mode: $('mode').value, retry })
   task = next
+  attention(task ? tasks.filter(item => item.task === task) : tasks)
   const draft = drafts.get(task)
   retry = draft?.retry
   $('prompt').value = draft?.text || ''
@@ -210,7 +236,8 @@ function row(item) {
   const copy = el('button', undefined, 'icon')
   label(copy, t.copy)
   copy.innerHTML = '<svg aria-hidden="true"><use href="#copyIcon"/></svg>'
-  by.append(el('b', item.client), el('span', item.status === 'done' ? t.done : t.recent), time(item.time), copy)
+  const state = item.status === 'done' ? t.done : item.blocked === undefined ? t.recent : item.blocked ? t.reported : t.resolved
+  by.append(el('b', item.client), el('span', state), time(item.time), copy)
   const content = el('p', item.text)
   copy.onclick = async () => {
     if (await copyText(item.text)) notice(t.copied)
@@ -223,6 +250,7 @@ function row(item) {
     tag.onclick = () => select(item.task)
     article.append(tag)
   }
+  if (item.conversationTitle) article.append(el('small', t.conversation + ' · ' + item.conversationTitle, 'conversation'))
   article.append(content)
   return article
 }
@@ -270,6 +298,7 @@ async function refresh() {
     updateModel(data.model)
     if (!$('topics').childElementCount || revision !== data.latest) {
       tasks = data.tasks
+      if (!task) attention(tasks)
       topics()
       $('pages').hidden = !data.more && !pages.length
       $('prev').disabled = !pages.length
@@ -279,6 +308,7 @@ async function refresh() {
       const after = Number($('entries').lastElementChild?.dataset.seq || 0)
       const page = await read({ after })
       if (current !== generation) return
+      if (task) attention([page])
       $('intro').hidden = Boolean(data.latest || $('query').value.trim())
       $('history').hidden = !$('intro').hidden
       $('unmatched').hidden = Boolean(after || page.messages.length)

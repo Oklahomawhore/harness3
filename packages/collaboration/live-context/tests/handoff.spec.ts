@@ -63,3 +63,31 @@ it('removes completed and idle tasks from hooks without deleting their updates',
   expect(log.directory([])).toEqual({ tasks: ['历史', '验收', '写作'], more: 0 })
   expect(log.read({ op: 'read', task: '历史' }).messages).toHaveLength(2)
 })
+
+it('preserves v4 progress and its retry key when adding alerts, including after a restart', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'live-upgrade-'))
+  onTestFinished(() => { rmSync(dir, { recursive: true, force: true }) })
+  const file = join(dir, 'tasks.sqlite')
+  const turn = turnKey.parse(randomUUID())
+  const db = new DatabaseSync(file)
+  try {
+    db.exec(`CREATE TABLE updates (
+      seq INTEGER PRIMARY KEY, turn TEXT NOT NULL UNIQUE, task TEXT NOT NULL, client TEXT NOT NULL,
+      text TEXT NOT NULL, time TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('active', 'done'))
+    ) STRICT; PRAGMA user_version = 4;`)
+    db.prepare("INSERT INTO updates VALUES (8, ?, 'Docs', 'FDE', 'Old', '2026-12-23T01:00:00Z', 'active')").run(turn)
+  } finally { db.close() }
+  const first = new History(file, 12, 30)
+  try {
+    expect(first.list()).toMatchObject({ tasks: [{ task: 'Docs', blocked: false }] })
+    expect(first.append({ turn, task: 'Docs', client: 'FDE', text: 'Old', status: 'active' })).toBe(8)
+    first.append({
+      task: 'Docs', client: 'Codex', text: 'Review', turn: turnKey.parse(randomUUID()),
+      status: 'active', blocked: true, conversationTitle: 'Review docs',
+    })
+  } finally { first.close() }
+  const { log } = board(12, file)
+  expect(log.read({ op: 'read', task: 'Docs' })).toMatchObject({
+    blocker: { conversationTitle: 'Review docs' }, messages: [{ seq: 8, text: 'Old' }, { seq: 9, blocked: true }],
+  })
+})

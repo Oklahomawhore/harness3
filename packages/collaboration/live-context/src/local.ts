@@ -12,8 +12,11 @@ const permissions = { mode: 0o600, dirMode: 0o700 }
 type Command = { kind: 'stop' } | { kind: 'status' }
   | { kind: 'start'; host?: string; port?: string; model?: string; modelUrl?: string }
 
+const shortcuts = [['open.html', '/history'], ['board.html', '/board']] as const
+
 function details(directory: string, origin: string) {
   return 'Live ' + origin + '\nLocal browser: ' + pathToFileURL(join(directory, 'open.html')).href +
+    '\nTask board: ' + pathToFileURL(join(directory, 'board.html')).href +
     '\nPrivate invitation: ' + join(directory, 'invite.txt') +
     '\nConnected clients can read and update all shared tasks.\n'
 }
@@ -28,9 +31,11 @@ function details(directory: string, origin: string) {
 export async function publish(directory: string, origin: string, token: string) {
   const link = origin + '/#' + token
   await writeFileAtomic(join(directory, 'invite.txt'), link + '\n', permissions)
-  await writeFileAtomic(join(directory, 'open.html'),
-    '<!doctype html><meta name="referrer" content="no-referrer"><meta http-equiv="refresh" content="0;url=' +
-    link + '"><title>Live</title>\n', permissions)
+  for (const [file, route] of shortcuts) {
+    await writeFileAtomic(join(directory, file),
+      '<!doctype html><meta name="referrer" content="no-referrer"><meta http-equiv="refresh" content="0;url=' +
+      origin + route + '#' + token + '"><title>Live</title>\n', permissions)
+  }
   return details(directory, origin)
 }
 
@@ -57,7 +62,7 @@ export async function manage(config: Config, action: Command): Promise<string> {
     if (action.kind === 'stop') {
       await stop(directory, requestTimeoutMs)
       rmSync(native, { force: true })
-      rmSync(join(directory, 'open.html'), { force: true })
+      for (const [file] of shortcuts) rmSync(join(directory, file), { force: true })
       result = 'Live stopped.\n'
     } else {
       const bin = process.argv[1]

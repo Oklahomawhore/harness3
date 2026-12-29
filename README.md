@@ -34,6 +34,14 @@ Live runs in the background. It discovers **Codex, Antigravity, Claude Code, Ope
 
 Run `pnpm start status` to check Live, `pnpm start` to discover newly installed tools or `pnpm start stop` to disconnect. For a [portable release](https://github.com/Oklahomawhore/harness3/releases), extract a Live archive and run `start.cmd` on Windows or `./start.sh` on macOS or Linux. See the [release guide](docs/public-release.md) for installer commands.
 
+## Find tasks that need you
+
+After starting Live, open the [task board](http://127.0.0.1:43127/) on the host. Anyone on that computer can read shared tasks without pairing. This example uses fictional data.
+
+![Live board showing the Qinghe pilot waiting for approval while ticket review continues](assets/live-board.png)
+
+Open **Qinghe pilot** under **Needs you** to see who asked for approval and when. Respond in the original app. The request stays visible through other updates until someone clears it or finishes the task.
+
 ## Try one task in three places
 
 Use the same task name in each window. The pilot and numbers below are fictional.
@@ -54,7 +62,7 @@ The last window can explain **why publication is still on hold** without seeing 
 
 ## Connect a phone or another computer
 
-Local tools need no pairing. On a trusted LAN or VPN, stop the host and run `pnpm start --host 0.0.0.0`. Open the private `open.html` shortcut printed at startup and choose **Connect device**. Keep the host awake. **Anyone with the invitation can read and write all shared tasks.** HTTP traffic is unencrypted.
+Local tools need no pairing. On a trusted LAN or VPN, stop the host and run `pnpm start --host 0.0.0.0`. Open the private `open.html` shortcut printed at startup and choose **Connect device**. Scan the code, check the address and tap **Connect**. Open **Task history** at the bottom of the board to post progress. Keep the host awake. **Anyone with the invitation can read and write all shared tasks.** HTTP traffic is unencrypted.
 
 [Client setup](packages/collaboration/live-context/README.md) · [Task protocol](docs/whitepaper.md) · [Contributing](CONTRIBUTING.md) · [Report an issue](https://github.com/Oklahomawhore/harness3/issues)
 

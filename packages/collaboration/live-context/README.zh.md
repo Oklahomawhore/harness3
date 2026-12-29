@@ -25,7 +25,7 @@ Live 让 AI 工具和手机共用任务目录。人或模型选择任务名并�
 <a id="use-this-package"></a>
 ## 使用方法
 
-### 连接电脑和手机
+### 启动 Live
 
 [安装](../../../docs/public-release.zh.md)后运行 `harness3`。便携包用 `start.cmd` 或 `./start.sh`，源码仓库用 `pnpm start`。后台服务默认监听 `127.0.0.1:43127`，可以关闭终端。电脑重启后需再次启动 Live。
 
@@ -33,11 +33,21 @@ Live 通过用户配置目录和 PATH 查找 Codex、Antigravity、Claude Code�
 
 在 Codex 输入 `/hooks`，确认两条命令都指向 Live 安装目录。`UserPromptSubmit` 提供目录，`Stop` 检查已选任务的进度。信任状态由 Codex 保存，确认后启动和 `status` 仍会显示提示。
 
-重复启动可扫描新工具。`harness3 status` 查看状态，`harness3 stop` 停止共享并撤回未经修改的 Live 条目。源码环境在 `pnpm start` 后加 `status` 或 `stop`。历史记录保留。若需本机浏览器，打开启动时列出的私有文件 `open.html` 即可，无需配对。
+重复启动可扫描新工具。`harness3 status` 查看状态，`harness3 stop` 停止共享并撤回未经修改的 Live 条目。源码环境在 `pnpm start` 后加 `status` 或 `stop`。历史记录保留。
 
-连接手机时，先停止已有服务，再执行 `harness3 start --host 0.0.0.0` 或 `pnpm start --host 0.0.0.0`。打开 `open.html`，点击**连接设备**，选择手机能访问的地址并扫码。电脑需保持唤醒。
+### 查看任务看板
 
-**持有邀请链接即可读写全部历史。** 请妥善保管本机入口文件、邀请链接和二维码。HTTP 明文传输，限可信局域网或加密 VPN 使用。停止服务、移除 `invite.txt` 并重启后，全部旧链接失效。
+在主机上打开 [Live 看板](http://127.0.0.1:43127/) 或同一地址下的 `/board`。使用自定义端口时以启动输出为准。**主机上的所有用户都能免配对读取全部共享任务。** 发布进度或邀请设备仍需要邀请凭据。
+
+看板按「需介入」「进行中」「已完成」显示任务。点击卡片查看请求原文、来源和更早的进展。动态记录覆盖最近七天，隐藏标签页时暂停刷新。回复和授权请回到原应用。
+
+### 连接其他设备
+
+在可信局域网或加密 VPN 内，停止现有服务后运行 `harness3 start --host 0.0.0.0` 或 `pnpm start --host 0.0.0.0`。打开启动时列出的私有文件 `open.html`，选择「连接设备」和手机可达的地址。扫码核对地址，点「连接」。同一标签页刷新后仍保持连接。请保持主机唤醒。
+
+若显示「待连接」，请粘贴对应地址的邀请。即使在主机上，使用局域网地址也需要邀请。邀请失效时重新扫码，网络中断时看板会自动重试。从看板底部的「任务历史」进入 `/history` 发布进度。在主机上也可直接用 `open.html` 打开历史页，或用 `board.html` 打开看板。
+
+**持有邀请链接即可读写全部历史。** 两个入口文件均含邀请，请与邀请链接和二维码一起妥善保管。HTTP 明文传输。停止服务、移除 `invite.txt` 并重启后，全部旧链接失效。
 
 ### 接入编辑器
 
@@ -73,9 +83,13 @@ echo '{"op":"send","text":"Keep the bell.","task":"opening"}' | pnpm dsh --profi
 
 ### 继续工作
 
-即使目录为空，提问钩子也会提示模型如何查阅、发起或更新值得共享的工作，并将简单问答和私密工作留在本地。钩子列出任务名、未展示的数量和临时 `ref`。模型用 `live_read` 和本轮 `ref` 选中任务。省略 `ref` 时只读取进度，不影响任何窗口的进度检查，即使多个窗口使用相同的客户端名称。如果引用已过期，或客户端名称与签发引用时不一致，Live 会拒绝请求。
+即使目录为空，提问钩子也会说明当前处于协作环境。模型应自主接续或创建有实质内容的协作任务，取得进展时必须通过 `live_send` 报告，方便同事无需原对话即可接手。闲聊和私密工作留在本地。钩子列出任务名、未展示的数量和临时 `ref`。模型用 `live_read` 和本轮 `ref` 选中任务。省略 `ref` 时只读取进度，不影响任何窗口的进度检查，即使多个窗口使用相同的客户端名称。如果引用已过期，或客户端名称与签发引用时不一致，Live 会拒绝请求。
 
 对每个已选任务，用 `live_send` 提交同一个 `ref`、`task` 和简短的 `text`。没有进展时省略 `text`，设 `status` 为 `unchanged`，不会生成空记录。用 `done` 和最后一条进度完成任务，再次更新即可恢复。
+
+需要人处理时，Agent 用 `blocked: true` 上报，在 `text` 开头写明请求。只有确知原应用中的对话名并且可以共享时，才填写 `conversationTitle`。所有连接者都能看到该标题，未知或敏感时请省略。页面显示上报客户端和时间，回复和授权请回到原应用完成。
+
+`live_list` 和指定任务的 `live_read` 显示当前 `blocked` 标记和原始 `blocker` 摘要。其他客户端提交普通进度时该提醒仍保留。设置 `blocked: false` 或提交 `done` 可解除提醒，重新打开任务不会恢复旧提醒。`unchanged` 不能携带正文、标记或标题。
 
 手机手动更新无需模型密钥。要启用 AI 整理发布，在电脑设置 `DSH_LIVE_API_KEY`，启动时加 `--model default`。模型接收任务名、该任务最近一次更新和草稿。只有完整结果会发布，模型服务可能收费。
 
@@ -87,7 +101,7 @@ echo '{"op":"send","text":"Keep the bell.","task":"opening"}' | pnpm dsh --profi
 <details>
 <summary>内部实现</summary>
 
-[配置层](cordis.patch.yml)启动一个主机。[SQLite](src/history.ts) 用 `tasks.sqlite` 持久化显式提交的进度。选择和提醒仅保存在内存中，重启后清空。主机不读取或修改原来的会话数据库。
+[配置层](cordis.patch.yml)启动一个主机。[SQLite](src/history.ts) 用 `tasks.sqlite` 持久化显式提交的进度。打开第 4 版任务库时，主机在一个事务内升级到第 5 版。已有记录没有对话名和提醒。任务选择和停止钩子的补交提醒仅保存在内存中，已上报的阻塞在重启后保留。主机不读取或修改原来的会话数据库。
 
 </details>
 
@@ -131,4 +145,4 @@ echo '{"op":"send","text":"Keep the bell.","task":"opening"}' | pnpm dsh --profi
 
 ### 开发备注
 
-[发现测试](tests/handoff.spec.ts)、[协议测试](tests/live.spec.ts)、[客户端进程测试](../../../apps/cli/tests/profiles/live/live.expected.e2e.ts)和[会话回放](../../../snapshots/session/live-task-directory/snapshot.yml)使用本地测试数据。将 `DSH_LIVE_TEST_PYTHON` 设为 Python 3 可执行文件路径，可以在进程测试中验证快速模板。可在本目录运行 `python -m unittest discover -s tests -p test_hook.py` 检查[字段过滤与 MCP 转发](tests/test_hook.py)。
+[看板测试](tests/browser.spec.ts)、[发现测试](tests/handoff.spec.ts)、[协议测试](tests/live.spec.ts)、[客户端进程测试](../../../apps/cli/tests/profiles/live/live.expected.e2e.ts)和[会话回放](../../../snapshots/session/live-task-directory/snapshot.yml)使用本地测试数据。将 `DSH_LIVE_TEST_PYTHON` 设为 Python 3 可执行文件路径，可以在进程测试中验证快速模板。可在本目录运行 `python -m unittest discover -s tests -p test_hook.py` 检查[字段过滤与 MCP 转发](tests/test_hook.py)。

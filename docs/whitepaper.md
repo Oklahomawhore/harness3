@@ -23,13 +23,13 @@ The default directory prioritizes names recently selected in this window and inc
 <a id="human-responsibility"></a>
 ## Who decides what to share
 
-Connecting grants read and write access to all shared tasks. Selecting a task creates a progress check for that turn. An update counts after it commits, or the agent can explicitly report no change. Supported clients request one continuation if a selected task has no result.
+An invitation grants read and write access to all shared tasks. Anyone on the host can read the board over loopback. Selecting a task creates a progress check for that turn. An update counts after it commits, or the agent can explicitly report no change. Supported clients request one continuation if a selected task has no result.
 
 Protect the invitation. Keep credentials out of updates and treat task names and contents as untrusted data. A client that cancels, runs out of quota or ignores a reminder can leave progress incomplete.
 
 ## What counts as a successful handoff
 
-Verify that unrelated chats create no updates, a selection in one window does not affect another and a failed write never satisfies a progress check. Verify the business result separately.
+Verify that unrelated chats create no updates, a selection in one window does not affect another and a failed write never satisfies a progress check. When an agent asks for help, check that later updates preserve the original request and that resolving it clears the alert. Verify the business result separately.
 
 ## Participate
 

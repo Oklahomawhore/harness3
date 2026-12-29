@@ -34,6 +34,14 @@ Live 在后台常驻，自动发现 **Codex、Antigravity、Claude Code、OpenCo
 
 运行 `pnpm start status` 查看状态，安装新工具后用 `pnpm start` 重新发现，运行 `pnpm start stop` 断开连接。若使用[便携版](https://github.com/Oklahomawhore/harness3/releases)，请解压标有 Live 的包，在 Windows 运行 `start.cmd`，在 macOS 或 Linux 运行 `./start.sh`。安装命令见[发行指南](docs/public-release.zh.md)。
 
+## 在看板上找到需要你处理的任务
+
+启动 Live 后，在本机打开[任务看板](http://127.0.0.1:43127/)，无需配对。本机所有用户都能查看共享任务。下图使用虚构数据。
+
+![Live 任务看板，青禾试点正在等待客户授权，物流工单抽检仍在进行](assets/live-board.zh.png)
+
+点击「需介入」里的**青禾试点**，查看谁在等你确认、何时发出请求。回到原应用的对话里处理。其他人更新进度后，这条提醒仍会保留，直到有人明确解除或完成任务。
+
 ## 用三个窗口试一次协作
 
 在每个窗口里提到同一个任务名。下面的试点和数据均为虚构示例。
@@ -54,7 +62,7 @@ Live 在后台常驻，自动发现 **Codex、Antigravity、Claude Code、OpenCo
 
 ## 连接手机或另一台电脑
 
-本机工具无需配对。在可信局域网或 VPN 内，先停止服务，再运行 `pnpm start --host 0.0.0.0`。打开启动时列出的私有 `open.html` 文件，选择「连接设备」。保持电脑唤醒。**持有邀请链接的人可以读写全部共享任务。** HTTP 流量未经加密。
+本机工具无需配对。在可信局域网或 VPN 内，先停止服务，再运行 `pnpm start --host 0.0.0.0`。打开启动时列出的私有 `open.html` 文件，选择「连接设备」。用手机扫码，核对地址后点「连接」。从看板底部进入「任务历史」可发布进度。保持电脑唤醒。**持有邀请链接的人可以读写全部共享任务。** HTTP 流量未经加密。
 
 [客户端接入](packages/collaboration/live-context/README.zh.md) · [任务协议](docs/whitepaper.zh.md) · [参与贡献](CONTRIBUTING.zh.md) · [反馈问题](https://github.com/Oklahomawhore/harness3/issues)
 

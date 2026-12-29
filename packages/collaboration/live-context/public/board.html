@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Harness³ Live</title>
+<link rel="stylesheet" href="/board.css">
+<script type="module" src="/board.js"></script>
+</head>
+<body>
+<header><div class="wrap top">
+<div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#437afa" d="M5 5h15a6 6 0 0 1 6 6v7a6 6 0 0 1-6 6H10l-7 6V7a2 2 0 0 1 2-2Z"/><path fill="#8bbaff" d="M16 12h15a2 2 0 0 1 2 2v19l-6-5H16a6 6 0 0 1-6-6v-4a6 6 0 0 1 6-6Z"/><path fill="#1940bc" d="M16 12h10v6a6 6 0 0 1-6 6H10.35A6 6 0 0 1 10 22v-4a6 6 0 0 1 6-6Z"/><path d="M15 18h6" stroke="white" stroke-width="2.6" stroke-linecap="round"/></svg><span>Harness³ <b>Live</b></span></div>
+  <nav class="nav" id="nav" data-label="workspace" hidden></nav>
+  <div class="right">
+    <button id="source" class="source" data-label="reload"><i class="dot"></i><span id="connection" role="status"></span></button>
+    <button class="icobtn" id="pause" hidden></button><i class="vline"></i>
+    <button class="icobtn" id="theme"></button>
+    <button class="icobtn" id="full"></button>
+  </div>
+</div></header>
+<section id="pairing" aria-labelledby="pairTitle" hidden>
+  <h1 id="pairTitle" data-t="join"></h1>
+  <p id="endpoint"></p>
+  <p id="pairError" role="alert"></p>
+  <div id="localInvite" hidden>
+    <p data-t="localGuide"></p>
+    <code id="folder"></code>
+    <button id="browse" type="button" data-t="choose"></button>
+    <input id="file" type="file" accept=".txt,text/plain" hidden>
+  </div>
+  <form id="join" autocomplete="off">
+    <label id="inviteLabel" for="invite" data-t="invite"></label>
+    <div class="row">
+      <input id="invite" type="password" autocomplete="off" maxlength="2048" required>
+      <button data-t="connect"></button>
+    </div>
+  </form>
+  <p data-t="privacy"></p>
+</section>
+<main class="wrap" id="board" hidden>
+  <section class="overview" data-label="summary">
+    <div class="summary">
+      <h2 data-t="summary"></h2>
+      <div class="sumrow">
+        <button id="dial" class="dial" data-label="reset"></button>
+        <div id="counts" class="counts"></div>
+      </div>
+    </div>
+    <div class="chartbox">
+      <div class="charttop">
+        <div class="row"><h2 data-t="trend"></h2><span class="tiny" id="totalEvents"></span></div>
+        <div class="legend" id="legend"></div>
+        <label class="range row">
+          <span id="rangeName"></span><span data-icon="down"></span><select id="period" data-label="range"></select>
+        </label>
+      </div>
+      <div class="plot" id="plot" tabindex="0">
+        <svg class="chart" id="chart" aria-hidden="true"></svg>
+        <div id="hair" class="cursor" hidden></div>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+    </div>
+  </section>
+  <div class="split toolbar">
+    <div class="row title"><h1 id="viewTitle" data-t="title"></h1><span class="sm" id="subtitle"></span></div>
+    <div class="tools">
+      <button id="clear" class="clear" hidden data-t="clear"></button>
+      <label class="search">
+        <span data-icon="search"></span><input type="search" id="search" data-label="search" autocomplete="off" maxlength="128"><kbd>/</kbd>
+      </label>
+      <label class="filter">
+        <span data-icon="filter"></span><span id="agentName"></span><span data-icon="down"></span><select id="agent" data-label="agent"></select>
+      </label>
+      <div class="seg" id="layout" data-label="views">
+        <button id="kanban" data-label="kanban" data-icon="columns"></button>
+        <button id="compact" data-label="compact" data-icon="compact"></button>
+        <button id="list" data-label="list" data-icon="list"></button>
+      </div>
+    </div>
+  </div>
+  <div id="content" aria-busy="true" data-t="loading"></div>
+  <footer class="split note">
+    <span id="foot" role="status"></span><span id="sync"></span>
+    <a href="/history" id="history" data-t="history"></a>
+  </footer>
+</main>
+<dialog id="drawer" aria-labelledby="detailTitle">
+  <div class="split drawerhead">
+    <span id="detailCode" class="code"></span>
+    <button id="close" data-icon="x" class="icobtn" data-label="close"></button>
+  </div>
+  <div class="drawerbody" id="details"></div>
+</dialog>
+</body>
+</html>
