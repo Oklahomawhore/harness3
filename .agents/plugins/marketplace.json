@@ -1,0 +1,20 @@
+{
+  "name": "harness3-plugins",
+  "interface": {
+    "displayName": "Harness³"
+  },
+  "plugins": [
+    {
+      "name": "harness3",
+      "source": {
+        "source": "local",
+        "path": "./plugins/harness3"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

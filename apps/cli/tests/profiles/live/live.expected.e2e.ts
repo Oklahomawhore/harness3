@@ -113,25 +113,28 @@ it('shares explicit task updates without recording chats through generated clien
     const patch = await json<[{ insert: [unknown, { config: Launch }] }]>('deepseek/live.patch.yml')
     const e = await connect('DeepSeek Harness', patch[0].insert[1].config)
     const first = await invokeHook(codex.live, 'codex/hooks.json', 'UserPromptSubmit', { turn_id: 'one', prompt: 'Choose a sound' })
-    expect(first.hookSpecificOutput.additionalContext).toContain('live_send to start or update')
+    expect(first.hookSpecificOutput.additionalContext).toContain('Use live_send when a decision, result, blocker or next action changes.')
     await invokeHook(codex.live, 'codex/hooks.json', 'Stop', { turn_id: 'one', last_assistant_message: 'A bell' })
     const claudeHooks = 'claude/.claude/settings.json'
     const task = 'Shared opening'
-    await c('live_send', { task, text: 'Keep the door shut' })
+    await c('live_send', { task, text: 'Keep the door shut', blocked: true, conversationTitle: 'Bookshop draft' })
     const other = await invokeHook(claude, claudeHooks, 'UserPromptSubmit', { prompt: 'Review' })
     expect(other.hookSpecificOutput.additionalContext).toContain(task)
-    expect(other.hookSpecificOutput.additionalContext).not.toMatch(/A bell|Keep the door shut/)
+    expect(other.hookSpecificOutput.additionalContext).not.toMatch(/A bell|Keep the door shut|Bookshop draft/)
     await invokeHook(claude, claudeHooks, 'Stop', { last_assistant_message: 'A bell in the snow' })
-    expect(await d('live_list', { query: 'opening' })).toMatchObject({ tasks: [{ task, preview: 'Keep the door shut' }] })
+    expect(await d('live_list', { query: 'opening' })).toMatchObject({
+      tasks: [{ task, preview: 'Keep the door shut', blocked: true, blocker: { conversationTitle: 'Bookshop draft' } }],
+    })
     const buddyHooks = 'workbuddy/hooks/hooks.json'
     await invokeHook(buddy, buddyHooks, 'UserPromptSubmit', { prompt: 'Who is there?' })
     await invokeHook(buddy, buddyHooks, 'Stop', { last_assistant_message: 'A customer is waiting' })
     expect((await e('live_read', { task })).messages.map(row => row.text)).toEqual(['Keep the door shut'])
-    await e('live_send', { task, text: 'Turn a page' })
+    await e('live_send', { task, text: 'Turn a page', blocked: false })
     const next = await invokeHook(codex.live, 'codex/hooks.json', 'UserPromptSubmit', { turn_id: 'two', prompt: 'Polish' })
     expect(next.hookSpecificOutput.additionalContext).toContain(task)
     expect(next.hookSpecificOutput.additionalContext).not.toMatch(/Turn a page|Keep the door shut|A customer|A bell/)
     const history = await d('live_read', { task })
+    expect(history).toMatchObject({ blocked: false })
     expect(history.messages.map(row => row.text)).toEqual(['Keep the door shut', 'Turn a page'])
   } finally {
     await Promise.allSettled(connected.map(client => client.close()))

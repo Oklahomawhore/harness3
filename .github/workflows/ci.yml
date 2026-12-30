@@ -70,6 +70,9 @@ jobs:
       - name: Verify npm install layout
         if: matrix.lane == 'static'
         run: pnpm run verify-npm-install-layout
+      - name: Verify handoff scoring and the optional Codex plugin
+        if: matrix.lane == 'static'
+        run: pnpm run test:handoff
       - name: Run lane
         env:
           DSH_ARCHIVE_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}

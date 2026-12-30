@@ -1,6 +1,6 @@
 /** Mount the profile against local launcher services and isolated standard streams. */
 import { once } from 'node:events'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { PassThrough } from 'node:stream'
@@ -59,9 +59,9 @@ async function launch(values: Config, args: string[], ready = true) {
     return () => { listeners.delete(fn) }
   }
   provideCmdline(ctx, { args, exit: (code) => { exits.push(code) }, ...(ready ? { ready: { onReady: listener } } : {}) })
+  await apply(ctx, values)
   const output = vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => { lines.push(String(chunk)); return true })
   try {
-    await apply(ctx, values)
     started = true
     for (const fn of listeners) fn()
   } finally { output.mockRestore() }
@@ -87,6 +87,12 @@ it('reports a running foreground host and exits when the local control listener 
   vi.spyOn(clients, 'syncClients').mockResolvedValue([])
   expect((await launch(values, ['status'])).output).toBe('Live stopped.\n')
   const foreground = await launch(values, ['serve', '--port', '0'])
+  const { origin, token } = connection(join(values.directory, 'invite.txt'))
+  const shortcuts = [['board.html', '/board'], ['open.html', '/history']] as const
+  for (const [file, path] of shortcuts) {
+    expect(foreground.output).toContain(file)
+    expect(readFileSync(join(values.directory, file), 'utf8')).toContain(origin + path + '#' + token)
+  }
   const current = await launch(values, ['status'])
   expect(current.output).toContain('PID ' + String(process.pid))
   expect(current.exits).toEqual([0])
@@ -97,6 +103,7 @@ it('reports a running foreground host and exits when the local control listener 
     await foreground.close()
   }
   expect((await stopping).output.trim()).toBe('Live stopped.')
+  for (const [file] of shortcuts) expect(existsSync(join(values.directory, file))).toBe(false)
   expect(clients.syncClients).toHaveBeenCalledWith(expect.objectContaining({ remove: true }))
 })
 

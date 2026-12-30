@@ -1,6 +1,7 @@
 // @ts-check
 /** Browser strings. The selected locale covers accessible names and visible controls together. */
 const zh = {
+  board: '看板',
   title: 'Harness³ Live · 无感 handoff',
   join: '连接任务列表', consent: '连接后可读写全部任务进度。仅连接你信任的电脑。',
   nickname: '显示名', nicknamePhone: '我的手机', nicknameDesktop: '我的电脑', invite: '邀请链接',
@@ -22,11 +23,13 @@ const zh = {
   pairLan: '手机连入同一可信局域网或 VPN 后扫码。多个地址时，请选择手机能访问的地址。',
   caution: '持有链接即可读写全部任务。请勿公开转发。', copyLink: '复制邀请链接', copied: '已复制', copy: '复制内容',
   manual: '请选中下方链接并复制', question: '提问', answer: 'AI 回复', noInterface: '未找到局域网地址，请检查网络。',
-  message: '消息',
+  message: '消息', blocked: '需要你处理', reported: '报告阻塞', resolved: '已解除', conversation: '原对话',
+  handleInApp: '请回到对应客户端的原对话中处理。',
 }
 
 /** @type {Record<keyof typeof zh, string>} */
 const en = {
+  board: 'Board',
   title: 'Harness³ Live · Seamless handoff',
   join: 'Connect to shared tasks', consent: 'Everyone connected can read and update all tasks. Only join a computer you trust.',
   nickname: 'Display name', nicknamePhone: 'My phone', nicknameDesktop: 'My computer', invite: 'Invitation link',
@@ -48,7 +51,8 @@ const en = {
   pairLan: 'Scan on the same trusted network or VPN. If multiple addresses appear, pick one reachable from your phone.',
   caution: 'Anyone with this link can read and update all tasks. Keep it private.', copyLink: 'Copy invitation', copied: 'Copied', copy: 'Copy text',
   manual: 'Select and copy the link below', question: 'Question', answer: 'AI reply', noInterface: 'No LAN address. Check your network.',
-  message: 'Message',
+  message: 'Message', blocked: 'Needs your attention', reported: 'Reported a blocker', resolved: 'Unblocked',
+  conversation: 'Conversation', handleInApp: 'Continue in the original conversation in the app shown below.',
 }
 
 /** Use the OS language with an explicit language override for shared devices. */

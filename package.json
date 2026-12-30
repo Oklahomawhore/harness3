@@ -186,7 +186,9 @@
     "stage:agentharness-portable": "node scripts/agentharness-stage-portable-release.mjs",
     "serve:agentharness-portable": "node scripts/agentharness-serve-lan-release.mjs",
     "stage:agentharness-npx": "node scripts/agentharness-stage-npx.mjs",
-    "test:agentharness-public": "node --test scripts/agentharness-public.test.mjs scripts/agentharness-release.test.mjs"
+    "test:agentharness-public": "node --test scripts/agentharness-public.test.mjs scripts/agentharness-release.test.mjs scripts/harness3-plugin.test.mjs",
+    "test:handoff": "node --import tsx/esm --test evals/handoff/*.test.mjs scripts/harness3-plugin.test.mjs",
+    "eval:handoff": "node --import tsx/esm evals/handoff/run.mjs"
   },
   "devDependencies": {
     "@deepseek-ai/dsh-agent": "workspace:^",
