@@ -488,6 +488,21 @@ async function exact(task, seq) {
   return page.messages[0]
 }
 
+function handoff(row, latest, by) {
+  const same = row.blocker?.seq === latest.seq
+  const fields = {
+    [t.headers[1]]: row.task,
+    [t.headers[0]]: t.counts[state(row)],
+    [same ? t.latest + ' · ' + t.request : t.latest]: latest.text,
+  }
+  if (row.blocker && !same) fields[t.request] = by.text
+  const data = JSON.stringify(fields, null, 2).replace(/https?:\/\/[^\s/?#]+\/(?:board|history)?#[\w-]{43}/gi, t.omitted)
+  return 'Harness³ Live · ' + t.untrusted + '\n' + data
+}
+
+const copyButton = (id, label) => `<button class="copy" id="${id}">${icon('copy')}${label}</button>
+  <textarea readonly hidden class="fallback" aria-label="${label}"></textarea>`
+
 async function showDetails(row, keep = false, target) {
   const current = { task: row.task, seq: row.seq, target: keep ? detail.target : target }
   detail = current
@@ -508,31 +523,34 @@ async function showDetails(row, keep = false, target) {
     const chosen = current.target && current.target !== row.seq && current.target !== by.seq ? await find(current.target) : null
     if (detail !== current) return
     const scroll = keep ? body.scrollTop : 0
-    const copy = by.conversationTitle ? `<button class="copy" id="copy">${icon('copy')}${t.copy}</button>
-      <textarea readonly hidden id="fallback" class="fallback" aria-label="${t.manual}"></textarea>` : ''
+    const copy = by.conversationTitle ? copyButton('copy', t.copy) : ''
     const request = row.blocker ? `<div class="callout"><strong>${icon('flag')}${t.counts[1]}</strong><p>${esc(by.text)}</p></div>` : ''
     const latest = !row.blocker || row.seq !== by.seq ? `<h3>${t.latest}</h3><p>${esc(rows[0].text)}</p>` : ''
     body.innerHTML = heading + `<div class="row">${who(row.client)}<span class="tiny">${t.latest} · ${full(Date.parse(row.time))}</span></div>
       ${request}${latest}
+      ${copyButton('handoff', t.handoff)}<p class="sub">${t.scope}</p>
       <div class="origin">${who(by.client)} · ${full(Date.parse(by.time))}
         <strong>${origin(by)}</strong><p class="sub">${row.blocker ? t.reminder : t.readOnly}</p>${copy}</div>
       ${chosen ? '<h3>#' + chosen.seq + '</h3>' + historyRow(chosen) : ''}
       <h3>${t.log}</h3><div id="records"></div><button class="outline more" id="earlier">${t.more}</button>`
-    if (copy) $('copy').onclick = async event => {
+    const copyText = value => async event => {
       const button = event.currentTarget
+      const box = button.nextElementSibling
+      box.hidden = true
       try {
-        await navigator.clipboard.writeText(by.conversationTitle)
+        await navigator.clipboard.writeText(value)
         button.textContent = t.copied
       } catch {
         if (detail !== current) return
-        const box = $('fallback')
         box.hidden = false
-        box.value = by.conversationTitle
+        box.value = value
         box.focus()
         box.select()
         button.textContent = t.manual
       }
     }
+    $('handoff').onclick = copyText(handoff(row, rows[0], by))
+    if (copy) $('copy').onclick = copyText(by.conversationTitle)
     const earlier = $('earlier')
     const append = (items, more) => {
       $('records').insertAdjacentHTML('beforeend', items.map(historyRow).join(''))

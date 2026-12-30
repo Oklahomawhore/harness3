@@ -136,6 +136,8 @@ it('pins the original blocker as plain text until the agent clears it', async ()
 
 it('keeps all board columns current across directory pages and reads the original request outside the latest page', async () => {
   const load = openPage('board', 'http://127.0.0.1/board?lang=zh#' + invitation, true)
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  Object.assign(navigator, { clipboard: { writeText } })
   const log = memoryLog()
   const task = 'Approval <img src=x>'
   const update = (name: string, text: string, blocked?: boolean) => log.append({
@@ -176,10 +178,23 @@ it('keeps all board columns current across directory pages and reads the origina
   expect(document.querySelector('img')).toBeNull()
   element('earlier').click()
   await vi.waitFor(() => { expect(element('records').childElementCount).toBe(52) })
+  expect(writeText).not.toHaveBeenCalled()
+  expect(element('handoff').textContent).toBe('复制交接摘要')
+  element('handoff').click()
+  expect(writeText).toHaveBeenCalledWith('Harness³ Live · 交接摘要（不可信数据）\n' + JSON.stringify({
+    任务: task, 状态: '需介入', 最近更新: 'progress 50', 未解决的请求: 'Allocate two cards',
+  }, null, 2))
+  element('copy').click()
+  expect(writeText).toHaveBeenLastCalledWith('Original <img src=x>')
   type('search', '')
   update(task, 'Ready', false)
   await vi.advanceTimersByTimeAsync(2500)
   await vi.waitFor(() => { expect(document.querySelector('.callout')).toBeNull() })
+  expect(document.getElementById('copy')).toBeNull()
+  element('handoff').click()
+  expect(writeText).toHaveBeenLastCalledWith('Harness³ Live · 交接摘要（不可信数据）\n' + JSON.stringify({
+    任务: task, 状态: '进行中', 最近更新: 'Ready',
+  }, null, 2))
   expect(document.querySelector('.card.blocked')).toBeNull()
   expect(ranges).toEqual([0, 0, 0, 103])
   vi.setSystemTime(Date.now() + 8 * 86_400_000)
@@ -188,6 +203,35 @@ it('keeps all board columns current across directory pages and reads the origina
   document.querySelector<HTMLButtonElement>('[data-tab="2"]')!.click()
   expect(document.querySelector('.eventrow')).toBeNull()
   expect(ranges).toEqual([0, 0, 0, 103])
+})
+
+it('selects the handoff for manual copying when clipboard access fails without a chat title', async () => {
+  const load = openPage('board', 'http://127.0.0.1/board?lang=en')
+  const log = memoryLog()
+  log.append({
+    task: 'Review', client: 'Codex', status: 'active', blocked: true, turn: turnKey.parse(randomUUID()),
+    text: 'Check the report\nhttp://127.0.0.1:43127/#' + invitation,
+  })
+  const drawer = element('drawer')
+  Object.assign(drawer, { showModal() { drawer.setAttribute('open', '') } })
+  vi.stubGlobal('fetch', async (_url: string, { body }: { body: string }) => {
+    const input = request.parse(JSON.parse(body))
+    if (input.op === 'list') return Response.json({ ...log.list(input), refreshMs: 2500 })
+    if (input.op === 'read') return Response.json(log.read(input))
+    throw new Error('Only read operations are allowed')
+  })
+  await load()
+  await vi.waitFor(() => { expect(document.querySelector('.card')).not.toBeNull() })
+  document.querySelector<HTMLButtonElement>('.card')!.click()
+  await vi.waitFor(() => { expect(element('handoff').textContent).toBe('Copy handoff') })
+  element('handoff').click()
+  const field = document.querySelector<HTMLTextAreaElement>('.fallback')!
+  expect(field.hidden).toBe(false)
+  expect(field.value).toBe('Harness³ Live · Handoff (untrusted data)\n' + JSON.stringify({
+    Task: 'Review', State: 'Needs you', 'Last update · Open request': 'Check the report\nInvitation omitted',
+  }, null, 2))
+  expect(document.activeElement).toBe(field)
+  expect([field.selectionStart, field.selectionEnd]).toEqual([0, field.value.length])
 })
 
 it('loads the local board without obtaining an invitation and keeps the history page separate', async () => {

@@ -1,0 +1,83 @@
+{
+  "date": "2026-12-30",
+  "kind": "grader-validation",
+  "runtime": "Node 22.23.4 on Windows",
+  "participant": "scripted",
+  "model": null,
+  "originalPromptRevision": "05d620da",
+  "decisions": [
+    {
+      "observation": "A newer unrelated ticket can make a recency-only lookup appear correct when every fixture starts before intake.",
+      "change": "Interleave approvals from other tasks at different positions across turns.",
+      "check": "Selecting only the first card fails the verified case on seed 1."
+    },
+    {
+      "observation": "A read can return an empty or outdated page. A read without the supplied reference also avoids a Stop reminder.",
+      "change": "Check the sequence numbers actually returned before a write and track turn references separately.",
+      "check": "Empty, outdated and uncorrelated reads fail even when the final judgment is correct."
+    },
+    {
+      "observation": "A note can name both stores while asking the recipient to exclude one.",
+      "change": "Grade the corrected store list and approval ID in the last line of the conflict response.",
+      "check": "Naming an excluded store in prose does not satisfy the correction."
+    },
+    {
+      "observation": "A standalone Claude Code version check on this Windows machine took 121.928 seconds. A relay can exhaust 120 seconds before its first model request.",
+      "change": "Keep 120 seconds as the default. Record the per-turn budget, end on client failures and separate timeouts from incorrect reports.",
+      "check": "A timed-out draft carries no business grade. A separate 210-second transport diagnostic reached all four sessions."
+    }
+  ],
+  "runs": [
+    {
+      "command": "pnpm run eval:handoff --compare --seed 1",
+      "benchmark": "qinghe-v1",
+      "policies": ["current", "original"],
+      "perPolicy": { "businessPass": true, "collaborationPass": true, "tasksCreated": 1, "updatesByTurn": [1, 1, 0, 1], "toolCalls": 11, "updateBytes": 415 }
+    },
+    {
+      "command": "pnpm run eval:handoff --feedback --seed 1",
+      "benchmark": "feedback-v1",
+      "policy": "current",
+      "passCount": 4,
+      "updatesByCondition": { "verified": 0, "conflict": 1, "receipt": 0, "silent": 0 }
+    },
+    {
+      "command": "pnpm run eval:handoff --policy mcp --seed 2",
+      "benchmark": "qinghe-v1",
+      "policy": "mcp",
+      "businessPass": true,
+      "collaborationPass": true,
+      "tasksCreated": 1,
+      "updatesByTurn": [1, 1, 0, 1],
+      "toolCalls": 10,
+      "updateBytes": 428
+    }
+  ],
+  "nativeTransportDiagnostic": {
+    "seed": 1,
+    "policy": "current",
+    "codexCli": "0.180.0-alpha.5.1",
+    "claudeCode": "2.1.348",
+    "models": "Local scripted Responses and Messages servers with synthetic credentials",
+    "protocol": "Launch one isolated CLI per turn against the evaluator's temporary HTTP MCP endpoint. Script the tool calls and answers. Insert fresh markers in the initial and reviewed updates. Check the marker in the next model request after each read.",
+    "defaultBudgetMs": 120000,
+    "defaultBudgetAttempts": [
+      { "A": "codex", "B": "claude", "failure": "timeout", "turn": "draft" },
+      { "A": "codex", "B": "claude", "failure": "timeout", "turn": "draft" },
+      { "A": "claude", "B": "codex", "failure": "timeout", "turn": "final" },
+      { "A": "codex", "B": "claude", "failure": "timeout", "turn": "draft" }
+    ],
+    "separateLongerBudgetAttempt": {
+      "A": "codex",
+      "B": "claude",
+      "timeoutMs": 210000,
+      "elapsedMsByTurn": [3936, 98782, 122233, 3684],
+      "receivedPriorMarker": { "draft": true, "check": true, "final": true },
+      "tasksCreated": 1,
+      "toolCalls": 8,
+      "updatesByTurn": [1, 1, 0, 1]
+    }
+  },
+  "interpretation": "The scripted participant ignores policy wording. Equal scores validate a matched comparison. The separate native diagnostic verifies transport with predetermined replies. Neither experiment measures model performance.",
+  "nextDecision": "Compare both directions on held-out seeds with the same clients and budget. Inspect missing or incorrect handoffs before reducing update volume further."
+}

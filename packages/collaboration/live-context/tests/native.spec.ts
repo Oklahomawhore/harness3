@@ -7,7 +7,7 @@ import { Context } from '@deepseek-ai/cordis'
 import { agentEvents, type Agent } from '@deepseek-ai/dsh-agent'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { ImageBlock } from '@deepseek-ai/dsh-llm/types'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { apply } from '../src/agent.ts'
 import { newSecret, remote } from '../src/connection.ts'
 import { serve } from '../src/server.ts'
@@ -78,7 +78,7 @@ it('logs only a task directory and never shares native chat text', async () => {
   expect(await call({ op: 'list' })).toMatchObject({ latest: 0 })
   const first = await main.start('Start here', 2)
   expect(first).toMatchObject({ kind: 'enter', messages: [{}, {}, { content: [{ type: 'text' }] }] })
-  expect(first).toHaveProperty('messages.2.content.0.text', expect.stringContaining('Whenever you make progress, you must report it with live_send.'))
+  expect(first).toHaveProperty('messages.2.content.0.text', expect.stringContaining('Use live_read before resuming or handing off.'))
   await main.stop(2)
   add(2, [final], true)
   await main.stop(2)
@@ -99,6 +99,22 @@ it('logs only a task directory and never shares native chat text', async () => {
   expect(await call({ op: 'read' })).toMatchObject({ messages: [
     { task: 'Opening', text: 'From the phone' },
   ] })
+})
+
+it('preserves the original messages when the host returns an empty context', async () => {
+  const { window } = await native()
+  const main = window('user')
+  const response = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json({ context: '' }))
+  try {
+    const step = await main.start('Continue', 1)
+    expect(response).toHaveBeenCalledOnce()
+    expect(step).toMatchObject({ kind: 'enter', messages: [
+      { source: { kind: 'plugin', plugin: 'fixture' } },
+      { source: { kind: 'user' }, content: [{ type: 'text', text: 'Continue' }, { type: 'image' }] },
+    ] })
+  } finally {
+    response.mockRestore()
+  }
 })
 
 it('keeps a local session usable offline and propagates explicit cancellation', async () => {

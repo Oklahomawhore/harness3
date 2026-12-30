@@ -1,0 +1,16 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "harness3",
+  "version": "0.1.0",
+  "description": "Resume a Harness³ task from Live or a pasted handoff. Check the evidence and pick up the remaining work.",
+  "repository": "https://github.com/Oklahomawhore/harness3",
+  "license": "MIT",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Harness³",
+        "shortDescription": "Pick up a shared task across agents and editors."
+      }
+    }
+  }
+}

@@ -41,6 +41,8 @@ On the host, open the [Live board](http://127.0.0.1:43127/) or `/board` at the s
 
 The board groups tasks under **Needs you**, **Active** and **Done**. Open a card to read the original request, its source and earlier updates. Activity covers the last seven days. Polling pauses when the tab is hidden. Reply or approve in the original app.
 
+Choose **Copy handoff** to copy the task name, status, latest update and any open request. If the browser blocks clipboard access, select the text manually. Review the contents before sharing. Copying leaves the task unchanged and grants no access to Live.
+
 ### Connect other devices
 
 On a trusted LAN or encrypted VPN, stop the host and run `harness3 start --host 0.0.0.0` or `pnpm start --host 0.0.0.0`. Open the private `open.html` shortcut listed at startup. Choose **Connect device** and select an address reachable from the phone. Scan the code, check the address and tap **Connect**. Reloading the tab keeps the connection. Keep the host awake.
@@ -83,9 +85,15 @@ echo '{"op":"send","text":"Keep the bell.","task":"opening"}' | pnpm dsh --profi
 
 ### Resume work
 
-Even with an empty directory, the prompt hook tells the model it works with teammates. For substantive shared work, the model resumes or creates a task and must report progress through `live_send` so teammates can take over without the conversation. Casual conversations and private work stay local. The hook lists names, the omitted count and a temporary `ref`. Use `live_read` with this `ref` to select a task for the turn. Without `ref`, the read leaves every window’s progress check unchanged, even when another window uses the same client name. Live rejects a reference if it has expired or the client name differs from the one that received it.
+Use one task per shared outcome a teammate can verify independently. Search `live_list` before creating a task with `live_send`. Reuse the exact name for the same goal. Keep casual conversations and private work local.
 
-For each selected task, use `live_send` with the same `ref`, `task` and a short `text`. To acknowledge no change, omit `text` and set `status` to `unchanged`. This adds no entry. Use `done` with a final update to close the task. Posting new progress reopens it.
+Before resuming or handing off, use `live_read` and check the latest updates against the work. Use `live_send` when a decision, result, blocker or next action changes. Skip routine steps, retries and acknowledgments. Start with the next action, human request or final result. Include key decisions and evidence a teammate can check.
+
+Adapt the next update to what teammates did on this task. If a teammate used your result to pass the next check, report only changes. If they ask for context or miss a constraint, explain that detail and how to verify it. Silence or acknowledgment alone tells you nothing about whether the handoff worked.
+
+The hook lists names, the omitted count and a temporary `ref`. Use `live_read` with this `ref` to select a task for the turn. Without `ref`, the read leaves every window’s progress check unchanged, even when another window uses the same client name. Live rejects a reference if it has expired or the client name differs from the one that received it.
+
+Include the same `ref` with `live_send` when available. For a selected task still awaiting an update, report no change with just `task`, `ref` and `status: unchanged`. This adds no entry. Without a selection, skip the call if nothing changed. Use `done` with a verified result to close the task. Posting new progress reopens it.
 
 An agent sets `blocked: true` when it needs a person to act. Start `text` with the request. Include `conversationTitle` only for an exact, shareable title from the original app. The title is public to everyone connected. Leave it out if unknown or sensitive. The page points back to the reporting app and time. Continue there for replies and approvals.
 

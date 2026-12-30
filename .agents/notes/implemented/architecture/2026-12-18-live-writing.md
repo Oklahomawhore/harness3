@@ -18,7 +18,11 @@ The source command `pnpm start` and the portable launcher select `dsh --profile 
 
 Discovery uses local settings directories and PATH. Live adds user-level MCP entries and hooks or a plugin. The receipt stores only Live entries. Stop removes entries that still match it. The full CLI reads a separate overlay for new Harness sessions. The private browser shortcut uses the same invitation as local editors. Only another device needs pairing.
 
-Prompt hooks request a directory of names and a temporary reference. Even an empty directory includes guidance to resume matching work, create a task for new substantive work or skip private and casual conversations. The hook tells the model that teammates depend on shared updates and that it must report progress through `live_send` as it works. Without that guidance, the first task depends on the model discovering the write tool on its own. Hooks send event identifiers and omit prompts, replies and transcript paths. A client can inspect the directory without selecting any task.
+Prompt hooks request a directory of names and a temporary reference. Hooks send event identifiers and omit prompts, replies and transcript paths. A client can inspect the directory without selecting any task. Even an empty directory explains how to discover or create one task per independently verifiable shared outcome. Routine retries add noise and can hide the next action in the board preview.
+
+The hook and MCP descriptions ask agents to compare teammates' updates with the work. A verified downstream result lets the author shorten the next update. A repeated dead end or a question indicates which evidence to supply. Silence and acknowledgments leave understanding unknown. This decision uses evidence on the selected task, without monitoring other sessions or building a profile of each participant.
+
+The optional [Codex skill](../../../../plugins/harness3/skills/handoff/SKILL.md) supports explicit takeover from Live or a user-supplied summary. A second set of hooks or MCP entries could select a different turn or duplicate a write. The plugin leaves those integrations to Live.
 
 The standalone [Live profile](../../../../packages/collaboration/live-context/README.md) runs one host with one SQLite log. An invitation grants full access to the log. Client labels identify contributions for readers. They convey no privileges.
 
@@ -37,6 +41,8 @@ Binding a window to one task would prevent parallel work. Checking every turn wo
 **Inferring a blocker from silence** would confuse long-running work with a request. Reading chat databases or using the first message as a title could publish private text. Without an explicit title, readers locate the update by client and time.
 
 ## Consequences
+
+The [handoff benchmark](../../../../evals/handoff/README.md) scores the deliverable separately from task discipline. Reading an empty history page provides no evidence of takeover. A recent unrelated approval can also appear first, so the grader checks that the successor read the prior update before writing. The feedback cases hold the source facts fixed and vary the evidence of understanding. Scripted participants verify the grader and transport. Only independent model runs measure the effect of the instructions.
 
 The host must remain reachable. Protect invitations, use a trusted LAN or encrypted VPN and treat shared text as untrusted. A provider can process task data its model receives. An agent can omit a task or ignore a reminder. Quota exhaustion can prevent an update. Only committed progress is available to other clients.
 

@@ -42,6 +42,17 @@ After starting Live, open the [task board](http://127.0.0.1:43127/) on the host.
 
 Open **Qinghe pilot** under **Needs you** to see who asked for approval and when. Respond in the original app. The request stays visible through other updates until someone clears it or finishes the task.
 
+## Hand off to a new Codex window
+
+Open a task and choose **Copy handoff**. Review the text before pasting it into the receiving window. The optional [Codex skill](plugins/harness3/skills/handoff/SKILL.md) can work from the pasted summary alone or consult Live when connected. To install it from this checkout, run these commands at the repository root.
+
+```sh
+codex plugin marketplace add .
+codex plugin add harness3@harness3-plugins
+```
+
+In a new session, ask “Use Harness³ to pick up the Qinghe pilot.” The plugin leaves existing hooks and MCP settings alone. Work from a pasted summary stays local until shared.
+
 ## Try one task in three places
 
 Use the same task name in each window. The pilot and numbers below are fictional.
@@ -65,6 +76,10 @@ The last window can explain **why publication is still on hold** without seeing 
 Local tools need no pairing. On a trusted LAN or VPN, stop the host and run `pnpm start --host 0.0.0.0`. Open the private `open.html` shortcut printed at startup and choose **Connect device**. Scan the code, check the address and tap **Connect**. Open **Task history** at the bottom of the board to post progress. Keep the host awake. **Anyone with the invitation can read and write all shared tasks.** HTTP traffic is unencrypted.
 
 [Client setup](packages/collaboration/live-context/README.md) · [Task protocol](docs/whitepaper.md) · [Contributing](CONTRIBUTING.md) · [Report an issue](https://github.com/Oklahomawhore/harness3/issues)
+
+## Measure handoff quality
+
+The [handoff benchmark](evals/handoff/README.md) tests task selection, report accuracy and how agents respond when a teammate misunderstands a decision. Run `pnpm run eval:handoff` for a scripted trial without model credentials.
 
 ## Project and license
 
